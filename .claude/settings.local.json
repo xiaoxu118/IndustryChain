@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import compileall, sys; sys.exit\\(0 if compileall.compile_dir\\('app', quiet=1\\) else 1\\)\")",
+      "Bash(python -c \"import app.main\")",
+      "Bash(pip install *)",
+      "Bash(python -c \"import app.main; print\\('routes:', [r.path for r in app.main.app.routes if hasattr\\(r,'path'\\)]\\)\")",
+      "Bash(python -c \"import app.main; print\\('OK routes:'\\); [print\\(' ', r.methods if hasattr\\(r,'methods'\\) else '', r.path\\) for r in app.main.app.routes if hasattr\\(r,'path'\\)]\")",
+      "Bash(python -c ' *)",
+      "Bash(npm --version)",
+      "Bash(npm install *)"
+    ]
+  }
+}
