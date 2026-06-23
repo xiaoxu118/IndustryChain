@@ -39,8 +39,9 @@ export default function ChainGraph({ data, selectedNodeId, onNodeClick }: Props)
       behaviors: ['zoom-canvas', 'drag-canvas', 'drag-element'],
     })
 
-    graph.on('node:click', (evt: { target: { id: string } }) => {
-      onNodeClick(Number(evt.target.id))
+    graph.on('node:click', (evt) => {
+      const id = (evt as { target?: { id?: string } }).target?.id
+      if (id != null) onNodeClick(Number(id))
     })
 
     graph.render()
