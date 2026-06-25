@@ -10,6 +10,17 @@ from app.services.industry_service import ValidationError
 
 
 # ---------- 公司 ----------
+async def list_companies(session: AsyncSession) -> list[models.Company]:
+    rows = await session.execute(
+        select(models.Company).order_by(models.Company.stock_code)
+    )
+    return list(rows.scalars().all())
+
+
+async def get_company(session: AsyncSession, company_id: int) -> models.Company | None:
+    return await session.get(models.Company, company_id)
+
+
 async def create_company(
     session: AsyncSession, payload: schemas.CompanyCreate
 ) -> models.Company:
@@ -23,6 +34,41 @@ async def create_company(
     await session.commit()
     await session.refresh(company)
     return company
+
+
+async def update_company(
+    session: AsyncSession, company_id: int, payload: schemas.CompanyCreate
+) -> models.Company | None:
+    company = await get_company(session, company_id)
+    if company is None:
+        return None
+    for field, value in payload.model_dump().items():
+        setattr(company, field, value)
+    await session.commit()
+    await session.refresh(company)
+    return company
+
+
+async def delete_company(session: AsyncSession, company_id: int) -> bool:
+    company = await get_company(session, company_id)
+    if company is None:
+        return False
+    await session.delete(company)
+    await session.commit()
+    return True
+
+
+async def list_mappings(session: AsyncSession) -> list:
+    rows = await session.execute(
+        select(models.CompanyNodeMap, models.Company, models.IndustryNode)
+        .join(models.Company, models.CompanyNodeMap.company_id == models.Company.id)
+        .join(
+            models.IndustryNode, models.CompanyNodeMap.node_id == models.IndustryNode.id
+        )
+        .where(models.CompanyNodeMap.is_deleted.is_(False))
+        .order_by(models.CompanyNodeMap.created_at.desc())
+    )
+    return rows.all()
 
 
 async def _latest_quote(

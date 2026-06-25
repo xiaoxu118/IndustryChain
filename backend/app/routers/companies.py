@@ -21,6 +21,30 @@ async def companies_by_node(
     return await svc.list_companies_by_node(session, node_id)
 
 
+@router.get("", response_model=list[schemas.CompanyOut])
+async def list_companies(session: AsyncSession = Depends(get_session)):
+    """管理端：公司列表。"""
+    return await svc.list_companies(session)
+
+
+@router.patch("/{company_id}", response_model=schemas.CompanyOut)
+async def update_company(
+    company_id: int,
+    payload: schemas.CompanyUpdate,
+    session: AsyncSession = Depends(get_session),
+):
+    company = await svc.update_company(session, company_id, payload)
+    if company is None:
+        raise HTTPException(status_code=404, detail="公司不存在")
+    return company
+
+
+@router.delete("/{company_id}", status_code=204)
+async def delete_company(company_id: int, session: AsyncSession = Depends(get_session)):
+    if not await svc.delete_company(session, company_id):
+        raise HTTPException(status_code=404, detail="公司不存在")
+
+
 @router.post("", response_model=schemas.CompanyOut, status_code=201)
 async def create_company(
     payload: schemas.CompanyCreate, session: AsyncSession = Depends(get_session)
@@ -57,6 +81,25 @@ async def update_mapping(
     if mapping is None:
         raise HTTPException(status_code=404, detail="映射不存在")
     return {"id": mapping.id}
+
+
+@mapping_router.get("", response_model=list[schemas.MappingOut])
+async def list_mappings(session: AsyncSession = Depends(get_session)):
+    """管理端：公司↔环节映射列表。"""
+    rows = await svc.list_mappings(session)
+    return [
+        schemas.MappingOut(
+            id=mapping.id,
+            company_id=mapping.company_id,
+            node_id=node.id,
+            business_ratio=mapping.business_ratio,
+            data_source=mapping.data_source,
+            remark=mapping.remark,
+            company_name=company.stock_name,
+            node_name=node.name,
+        )
+        for mapping, company, node in rows
+    ]
 
 
 @mapping_router.delete("/{mapping_id}", status_code=204)

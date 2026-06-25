@@ -24,6 +24,25 @@ async def get_graph(level: int = 3, session: AsyncSession = Depends(get_session)
     return await svc.get_graph(session, level)
 
 
+@router.get("/nodes", response_model=list[schemas.IndustryNodeOut])
+async def list_nodes(
+    level: int | None = None, session: AsyncSession = Depends(get_session)
+):
+    """管理端：节点列表，可按层级过滤。"""
+    return await svc.list_nodes(session, level)
+
+
+@router.get("/nodes/{node_id}", response_model=schemas.IndustryNodeDetail)
+async def get_node_detail(
+    node_id: int, session: AsyncSession = Depends(get_session)
+):
+    """节点详情：基本信息 + 上下游边列表（用于编辑页）。"""
+    detail = await svc.get_node_detail(session, node_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="节点不存在")
+    return detail
+
+
 @router.post("", response_model=schemas.IndustryNodeOut, status_code=201)
 async def create_node(
     payload: schemas.IndustryNodeCreate, session: AsyncSession = Depends(get_session)
@@ -50,6 +69,30 @@ async def update_node(
 async def delete_node(node_id: int, session: AsyncSession = Depends(get_session)):
     if not await svc.delete_node(session, node_id):
         raise HTTPException(status_code=404, detail="节点不存在")
+
+
+@router.patch("/{node_id}/with-edges")
+async def update_node_with_edges(
+    node_id: int,
+    payload: schemas.NodeWithEdgesUpdate,
+    session: AsyncSession = Depends(get_session),
+):
+    """
+    编辑节点：同时更新基本信息 + 上下游关系。
+
+    - `node_data`: 基本信息（名称/描述/标签/排序）
+    - `upstream_node_ids`: 上游节点 ID 列表（这些节点 → 本节点）
+    - `downstream_node_ids`: 下游节点 ID 列表（本节点 → 这些节点）
+
+    不符合校验的边会被自动跳过，警告信息在返回值中列出。
+    """
+    node, warnings = await svc.update_node_with_edges(session, node_id, payload)
+    if node is None:
+        raise HTTPException(status_code=404, detail="节点不存在")
+    return {
+        "node": schemas.IndustryNodeOut.model_validate(node),
+        "warnings": warnings,
+    }
 
 
 # ---------- 上下游边 ----------

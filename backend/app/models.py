@@ -63,6 +63,7 @@ class IndustryNode(TimestampMixin, Base):
     level: Mapped[int] = mapped_column(SmallInteger, index=True)
     name: Mapped[str] = mapped_column(String(128))
     description: Mapped[Optional[str]] = mapped_column(Text)
+    tags: Mapped[Optional[str]] = mapped_column(String(256))  # 标签，逗号分隔如 "新能源,动力,电池"
     sort_order: Mapped[int] = mapped_column(default=0)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
 
